@@ -149,8 +149,9 @@ function frame(now: number): void {
   cameraTop += (viewTopFor(parfait.pileTop()) - cameraTop) * (1 - Math.exp(-delta / 180));
   const dpr = canvas.width / canvas.clientWidth;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const aim = phase === 'playing' && parfait.isFull ? parfait.aimX() : undefined;
   const ages = layerBornAt.map((t) => (reducedMotion() ? LAYER_ANIM_MS : now - t));
-  drawScene(ctx, parfait, { width: canvas.clientWidth, height: canvas.clientHeight, top: cameraTop, inset: TRAY_OVERLAP }, ages);
+  drawScene(ctx, parfait, { width: canvas.clientWidth, height: canvas.clientHeight, top: cameraTop, inset: TRAY_OVERLAP }, ages, aim);
 }
 
 function buildTray(): void {

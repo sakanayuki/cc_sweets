@@ -1,5 +1,6 @@
 import { FOODS, svgOf, toppingScale, type Food } from './foods';
-import { LAYER_THICKNESS, RIM_HALF, TABLE_Y, bowlPath, footPath, layerBand, layerWave, rimWave } from './glass';
+import { BOWL_BOTTOM, LAYER_THICKNESS, RIM_HALF, TABLE_Y, bowlPath, footPath, contentsPath, layerBand, layerWave, rimWave } from './glass';
+import type { LayerBed } from './bed';
 import type { Parfait } from './parfait';
 import { cookieRadius } from './shapes';
 
@@ -40,6 +41,7 @@ export async function loadSprites(): Promise<void> {
 
 const bowl = bowlPath();
 const foot = footPath();
+const contents = contentsPath();
 
 /** 高さに合わせて引いていく表示倍率 */
 export function viewScale({ width, height, top, inset = 0 }: View): number {
@@ -47,7 +49,7 @@ export function viewScale({ width, height, top, inset = 0 }: View): number {
 }
 
 /** 空の容器でも上に残す余白 */
-export const viewTopFor = (pileTop: number): number => Math.min(pileTop - 125, -135);
+export const viewTopFor = (pileTop: number): number => Math.min(pileTop - 150, -138);
 
 function backdrop(ctx: CanvasRenderingContext2D, view: View, tableY: number): void {
   const { width, height } = view;
@@ -82,20 +84,22 @@ function backdrop(ctx: CanvasRenderingContext2D, view: View, tableY: number): vo
   ctx.restore();
 }
 
-function drawLayer(ctx: CanvasRenderingContext2D, food: Food, index: number, grow: number): void {
-  const { bottom } = layerBand(index);
-  const top = bottom - LAYER_THICKNESS * grow;
-  const edge = (y: number, x: number) => y + layerWave(x);
+function drawLayer(ctx: CanvasRenderingContext2D, food: Food, bed: LayerBed, index: number, grow: number): void {
+  /** 層の中の高さ。fは上端が0、下端が1 */
+  const at = (f: number, x: number) => {
+    const bottom = bed.topOf(index - 1, x);
+    return bottom - (bottom - bed.topOf(index, x)) * grow * (1 - f) + layerWave(x);
+  };
 
   ctx.save();
   ctx.beginPath();
-  for (let x = -RIM_HALF; x <= RIM_HALF; x += 4) ctx.lineTo(x, edge(top, x));
+  for (let x = -RIM_HALF; x <= RIM_HALF; x += 4) ctx.lineTo(x, at(0, x));
   if (index === 0) {
-    ctx.lineTo(RIM_HALF, bottom + 10);
-    ctx.lineTo(-RIM_HALF, bottom + 10);
+    ctx.lineTo(RIM_HALF, at(1, 0) + 14);
+    ctx.lineTo(-RIM_HALF, at(1, 0) + 14);
   } else {
     // 下の層との間に細い線が見えないように、少しだけ重ねる
-    for (let x = RIM_HALF; x >= -RIM_HALF; x -= 4) ctx.lineTo(x, edge(bottom + 0.6, x));
+    for (let x = RIM_HALF; x >= -RIM_HALF; x -= 4) ctx.lineTo(x, at(1, x) + 0.6);
   }
   ctx.closePath();
   ctx.fillStyle = food.layer.base;
@@ -109,9 +113,13 @@ function drawLayer(ctx: CanvasRenderingContext2D, food: Food, index: number, gro
     const n = Math.ceil(RIM_HALF / step) + 1;
     for (let i = -n; i <= n; i++) {
       const x = i * step + (index % 2) * step * 0.5;
-      const y = edge(top + LAYER_THICKNESS * 0.52, x);
+      const y = at(0.52, x);
+      // 押された所では具材もつぶれ、坂に沿って傾く
+      const squash = Math.max(0.45, (at(1, x) - at(0, x)) / LAYER_THICKNESS);
       ctx.save();
       ctx.translate(x, y);
+      ctx.rotate(Math.atan2(at(0.5, x + 6) - at(0.5, x - 6) - layerWave(x + 6) + layerWave(x - 6), 12));
+      ctx.scale(1, grow < 1 ? 1 : squash);
       ctx.rotate(Math.sin(i * 12.9 + index * 4.1) * (food.layer.spin ?? 0));
       ctx.drawImage(piece, -size / 2, -size / 2, size, size);
       ctx.restore();
@@ -120,12 +128,12 @@ function drawLayer(ctx: CanvasRenderingContext2D, food: Food, index: number, gro
     const wave = (y: number, amp: number, phase: number) => {
       ctx.beginPath();
       for (let x = -RIM_HALF; x <= RIM_HALF; x += 4) {
-        ctx.lineTo(x, edge(top + y, x) + amp * Math.sin(x / 31 + phase));
+        ctx.lineTo(x, at(y, x) + amp * Math.sin(x / 31 + phase));
       }
     };
-    wave(LAYER_THICKNESS * 0.72, 5, index);
-    ctx.lineTo(RIM_HALF, bottom + 20);
-    ctx.lineTo(-RIM_HALF, bottom + 20);
+    wave(0.72, 5, index);
+    ctx.lineTo(RIM_HALF, BOWL_BOTTOM + 20);
+    ctx.lineTo(-RIM_HALF, BOWL_BOTTOM + 20);
     ctx.closePath();
     ctx.globalAlpha = 0.55;
     ctx.fillStyle = food.layer.shade;
@@ -135,14 +143,14 @@ function drawLayer(ctx: CanvasRenderingContext2D, food: Food, index: number, gro
     ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
     ctx.setLineDash([26, 40]);
-    wave(LAYER_THICKNESS * 0.36, 3, index + 2);
+    wave(0.36, 3, index + 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
 
   // 層の上のつや
   ctx.beginPath();
-  for (let x = -RIM_HALF; x <= RIM_HALF; x += 4) ctx.lineTo(x, edge(top + 1.5, x));
+  for (let x = -RIM_HALF; x <= RIM_HALF; x += 4) ctx.lineTo(x, at(0, x) + 1.5);
   ctx.strokeStyle = food.layer.light;
   ctx.lineWidth = 3;
   ctx.stroke();
@@ -158,12 +166,14 @@ function spring(t: number): number {
 /**
  * パフェ全体を描く。
  * layerAges は、各層を入れてからの経過ミリ秒(省略すると完成した状態)
+ * aimX は、食材を落とす位置の矢印(省略すると出さない)
  */
 export function drawScene(
   ctx: CanvasRenderingContext2D,
   parfait: Parfait,
   view: View,
   layerAges?: readonly number[],
+  aimX?: number,
 ): void {
   const scale = viewScale(view);
   const tableY = view.height - (view.inset ?? 0) - 22 * scale;
@@ -193,10 +203,10 @@ export function drawScene(
   }
 
   ctx.save();
-  ctx.clip(bowl);
+  ctx.clip(contents);
   parfait.layers.forEach((food, i) => {
     const age = layerAges?.[i] ?? Infinity;
-    if (age > FALL_MS) drawLayer(ctx, food, i, spring((age - FALL_MS) / GROW_MS));
+    if (age > FALL_MS) drawLayer(ctx, food, parfait.bed, i, spring((age - FALL_MS) / GROW_MS));
   });
   ctx.restore();
 
@@ -209,6 +219,23 @@ export function drawScene(
   });
 
   drawGlass(ctx);
+  if (aimX !== undefined) drawArrow(ctx, aimX, view.top + 34);
+  ctx.restore();
+}
+
+const arrow = new Path2D('M-9 -22H9V-2H23L0 23L-23 -2H-9Z');
+
+function drawArrow(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 15;
+  ctx.stroke(arrow);
+  ctx.strokeStyle = ctx.fillStyle = '#bd0044';
+  ctx.lineWidth = 7;
+  ctx.stroke(arrow);
+  ctx.fill(arrow);
   ctx.restore();
 }
 

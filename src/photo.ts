@@ -27,7 +27,7 @@ export async function takePhoto(parfait: Parfait, date = new Date()): Promise<Bl
   ctx.beginPath();
   ctx.roundRect(0, 0, width, height, 56);
   ctx.clip();
-  drawScene(ctx, parfait, { width, height, top: viewTopFor(parfait.pileTop() + 60) });
+  drawScene(ctx, parfait, { width, height, top: viewTopFor(parfait.pileTop() + 85) });
   ctx.restore();
 
   ctx.textAlign = 'center';
