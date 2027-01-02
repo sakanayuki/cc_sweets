@@ -16,6 +16,25 @@ export function layerBand(index: number): { top: number; bottom: number } {
   return { top: bottom - LAYER_THICKNESS, bottom };
 }
 
+const bezier = (a: number, b: number, c: number, d: number, t: number) =>
+  a * (1 - t) ** 3 + 3 * b * t * (1 - t) ** 2 + 3 * c * t * t * (1 - t) + d * t ** 3;
+
+/** 高さyでの、容器の内側の半分の幅。bowlPath() の側面と同じ曲線 */
+export function bowlHalfWidth(y: number): number {
+  const upper = y < 108;
+  const [ys, xs] = upper
+    ? ([[0, 22, 66, 108], [RIM_HALF, 134, 128, 116]] as const)
+    : ([[108, 152, 194, BOWL_BOTTOM], [116, 104, 82, 44]] as const);
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (bezier(ys[0], ys[1], ys[2], ys[3], mid) < y) lo = mid;
+    else hi = mid;
+  }
+  return bezier(xs[0], xs[1], xs[2], xs[3], lo);
+}
+
 /** 層の境目のゆらぎ。上端と下端に同じ値を足すので厚みは変わらない */
 export function layerWave(x: number): number {
   return 3 * Math.sin(x / 24) + 1.5 * Math.sin(x / 11 + 1);
@@ -38,6 +57,13 @@ export function bowlPath(): Path2D {
   p.bezierCurveTo(-82, 194, -104, 152, -116, 108);
   p.bezierCurveTo(-128, 66, -134, 22, -RIM_HALF, 0);
   p.closePath();
+  return p;
+}
+
+/** 層を描いてよい範囲。盛り上がった層は、縁より少し上にはみ出せる */
+export function contentsPath(): Path2D {
+  const p = bowlPath();
+  p.addPath(new Path2D('M-168 1C-156 -8 -140 -30 -112 -90H112C140 -30 156 -8 168 1Z'));
   return p;
 }
 

@@ -9,6 +9,10 @@ export interface Food {
   name: string;
   /** 具材どうしの大きさの比。toppingScale() で倍率にして使う */
   size: number;
+  /** やわらかさ。1が一番沈みやすく、0は沈まない */
+  softness: number;
+  /** 上に積んだ時の重さ。1がふつう */
+  weight: number;
   art: string;
   collider: Collider;
   layer: {
@@ -75,6 +79,8 @@ export const FOODS: Food[] = [
     id: 'strawberry',
     name: 'いちご',
     size: 84,
+    softness: 0.28,
+    weight: 1,
     art: `
       <path d="M50 96C34 92 10 62 11 41 12 24 28 18 50 22 72 18 88 24 89 41 90 62 66 92 50 96z" fill="#ee2f45"/>
       <path d="M89 41C90 62 66 92 50 96 40 93 30 84 22 72 50 88 76 66 80 25q8 5 9 16z" fill="#c91c37"/>
@@ -95,6 +101,8 @@ export const FOODS: Food[] = [
     id: 'cherry',
     name: 'さくらんぼ',
     size: 88,
+    softness: 0.11,
+    weight: 0.9,
     art: `
       <path d="M27 48Q32 20 56 8M73 52Q72 26 56 8" stroke="#5b8f2d" stroke-width="4" fill="none" stroke-linecap="round"/>
       <path d="M56 9Q70-2 88 7 76 20 56 9z" fill="#57ad3b"/><path d="M56 9Q72 8 88 7" stroke="#38822a" stroke-width="2" fill="none"/>
@@ -106,6 +114,8 @@ export const FOODS: Food[] = [
     id: 'blueberry',
     name: 'ブルーベリー',
     size: 80,
+    softness: 0.14,
+    weight: 0.8,
     art: `${berry(50, 29, 25)}${berry(27, 68, 26)}${berry(74, 68, 26)}`,
     collider: { kind: 'circles', circles: [[50, 29, 25], [27, 68, 26], [74, 68, 26]] },
     layer: { base: '#b9a4e6', shade: '#8a72c8', light: '#e2d8fb', step: 0.72, spin: 0.8, piece: berry(50, 50, 45) },
@@ -114,6 +124,8 @@ export const FOODS: Food[] = [
     id: 'orange',
     name: 'みかん',
     size: 92,
+    softness: 0.17,
+    weight: 1,
     art: `
       <path d="M4 30H96A46 46 0 0 1 4 30z" fill="#f58a1f"/><path d="M10 30H90A40 40 0 0 1 10 30z" fill="#ffe9c4"/>
       ${[0, 45, 90, 135].map((d) => `<path d="M50 33L84 35Q83 48 75 56z" fill="#ffa733" transform="rotate(${d} 50 31)"/>`).join('')}
@@ -130,6 +142,8 @@ export const FOODS: Food[] = [
     id: 'kiwi',
     name: 'キウイ',
     size: 76,
+    softness: 0.2,
+    weight: 1,
     art: kiwi,
     collider: { kind: 'polygon', points: ellipse(50, 50, 46, 46) },
     layer: { base: '#cfe99a', shade: '#9ccc4c', light: '#eaf7cc', step: 0.76, spin: 0.9, piece: kiwi },
@@ -138,6 +152,8 @@ export const FOODS: Food[] = [
     id: 'banana',
     name: 'バナナ',
     size: 80,
+    softness: 0.36,
+    weight: 0.9,
     art: banana,
     collider: { kind: 'polygon', points: [...ellipse(50, 52.5, 46, 38)] },
     layer: { base: '#ffeeb0', shade: '#f3d46f', light: '#fffbe6', step: 0.78, spin: 0.25, piece: banana },
@@ -146,6 +162,8 @@ export const FOODS: Food[] = [
     id: 'melon',
     name: 'メロン',
     size: 92,
+    softness: 0.24,
+    weight: 1.3,
     art: `
       <path d="M4 34Q50 60 96 34 88 84 50 86 12 84 4 34z" fill="#c4b77c"/>
       <path d="M12 58l14 20M27 68l10 17M88 58L74 78M73 68L63 85M44 72l12 14M56 72L44 86" stroke="#8b8a4b" stroke-width="2.4"/>
@@ -164,6 +182,8 @@ export const FOODS: Food[] = [
     id: 'pudding',
     name: 'プリン',
     size: 92,
+    softness: 0.72,
+    weight: 1.25,
     art: `
       <path d="M20 22L6 78Q6 90 50 90T94 78L80 22z" fill="#ffcf4a"/>
       <path d="M80 22L94 78Q94 90 50 90 78 84 70 22z" fill="#f2b02e"/>
@@ -177,6 +197,8 @@ export const FOODS: Food[] = [
     id: 'icecream',
     name: 'いちごアイス',
     size: 88,
+    softness: 0.5,
+    weight: 1,
     art: `
       <path d="M8 74C2 26 28 6 50 6S98 26 92 74Q88 92 76 84 66 95 54 86 42 96 32 86 14 92 8 74z" fill="#ffa3bd"/>
       <path d="M92 74Q88 92 76 84 66 95 54 86 42 96 32 86 14 92 8 74 24 82 34 74 46 84 56 74 68 84 78 72 90 62 88 36 95 52 92 74z" fill="#f27b9d"/>
@@ -189,6 +211,8 @@ export const FOODS: Food[] = [
     id: 'cream',
     name: 'なまクリーム',
     size: 88,
+    softness: 1,
+    weight: 0.55,
     art: `
       <path d="M8 76Q4 60 20 56 14 42 32 37 32 22 46 18 54 14 50 4 70 12 66 30 82 38 76 53 96 58 92 76 88 90 50 90T8 76z" fill="#fffaf0"/>
       <path d="M92 76Q88 90 50 90T8 76Q40 86 62 78 88 70 90 63 94 68 92 76zM76 53Q72 62 48 65 34 66 20 56 46 60 60 52 72 46 70 34 80 42 76 53zM66 30Q62 40 46 42 36 42 32 37 48 38 54 30 60 22 57 10 68 18 66 30z" fill="#ead9c3"/>
@@ -200,6 +224,8 @@ export const FOODS: Food[] = [
     id: 'chocolate',
     name: 'チョコ',
     size: 78,
+    softness: 0.03,
+    weight: 1.35,
     art: `
       <rect x="10" y="10" width="80" height="82" rx="9" fill="#4a2413"/><rect x="10" y="8" width="80" height="78" rx="9" fill="#74401f"/>
       ${[[16, 14], [52, 14], [16, 49], [52, 49]].map(([x, y]) => `<rect x="${x}" y="${y}" width="32" height="31" rx="5" fill="#5a2e16"/><rect x="${x! + 3}" y="${y! + 2}" width="26" height="24" rx="4" fill="#8f552d"/><path d="M${x! + 8} ${y! + 8}h9" stroke="#bd8353" stroke-width="3.5" stroke-linecap="round"/>`).join('')}`,
@@ -210,6 +236,8 @@ export const FOODS: Food[] = [
     id: 'cornflake',
     name: 'コーンフレーク',
     size: 88,
+    softness: 0.07,
+    weight: 0.4,
     art: `${flake(50, 32, -8, 1.05)}${flake(27, 52, 24, 1)}${flake(73, 51, -28, 1)}${flake(32, 74, -10, 1.05)}${flake(68, 75, 12, 1.05)}${flake(50, 57, 4, 1.05)}`,
     collider: { kind: 'polygon', points: [[36, 16], [64, 16], [90, 40], [94, 66], [88, 88], [12, 88], [6, 66], [10, 40]] },
     layer: { base: '#f3bd62', shade: '#d18a2b', light: '#ffe0a3', step: 0.6, spin: 3, piece: flake(50, 50, 0, 2) },
